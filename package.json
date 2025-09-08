@@ -6,6 +6,7 @@
     "wasm/pkg"
   ],
   "scripts": {
-    "build:wasm": "wasm-pack build wasm -t bundler --release --out-name index --scope blackjack"
+    "build:wasm": "wasm-pack build wasm -t bundler --release --out-name index --scope blackjack",
+    "build:pages": "rm -rf ./docs && yarn workspace @blackjack/app run build --base=/blackjack/ && cp -r ./app/dist ./docs"
   }
 }

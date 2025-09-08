@@ -1,6 +1,6 @@
-import { createBrowserRouter, Navigate } from "react-router";
+import { createHashRouter, Navigate } from "react-router";
 
-export const router = createBrowserRouter([
+export const router = createHashRouter([
   {
     lazy: () => import("@/App"),
     children: [
