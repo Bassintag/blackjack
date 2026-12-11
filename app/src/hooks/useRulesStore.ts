@@ -15,6 +15,9 @@ export const useRulesStore = create<RulesState>()(
       setRules: (rules) =>
         set((state) => ({ rules: { ...state.rules, ...rules } })),
     }),
-    { name: "blackjack:rules", version: 2 },
+    {
+      name: "blackjack:rules",
+      version: 3,
+    },
   ),
 );

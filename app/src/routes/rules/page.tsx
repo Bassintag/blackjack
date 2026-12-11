@@ -39,6 +39,15 @@ function RulesPage() {
           ]}
         />
         <RuleField
+          label="Dealer peek"
+          value={rules.dealerPeek ? "on" : "off"}
+          onValueChange={(value) => setRules({ dealerPeek: value === "on" })}
+          options={[
+            { value: "on", label: "Peeks" },
+            { value: "off", label: "No peek" },
+          ]}
+        />
+        <RuleField
           label="Blackjack pays"
           value={rules.blackjackPayout}
           onValueChange={(blackjackPayout) => setRules({ blackjackPayout })}
