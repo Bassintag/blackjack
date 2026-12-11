@@ -1,11 +1,11 @@
-import { useRulesState } from "@/features/rules/hooks/useRulesState";
 import { StrategyGenerator } from "@blackjack/wasm";
 import {
   createContext,
+  type PropsWithChildren,
   useContext,
   useMemo,
-  type PropsWithChildren,
 } from "react";
+import { useRulesState } from "@/features/rules/hooks/useRulesState";
 
 export const StrategyGeneratorContext = createContext<StrategyGenerator | null>(
   null,

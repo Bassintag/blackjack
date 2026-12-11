@@ -1,6 +1,6 @@
+import { create } from "zustand";
 import { CardColor, CardRank, type CardValue } from "@/domain/CardValue";
 import { randomPick } from "@/utlils/array";
-import { create } from "zustand";
 
 export interface TrainerState {
   player: CardValue[];

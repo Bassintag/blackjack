@@ -1,6 +1,6 @@
-import { cn } from "@/utlils/cn";
 import * as T from "@radix-ui/react-tooltip";
 import type { ComponentPropsWithoutRef } from "react";
+import { cn } from "@/utlils/cn";
 
 export const Tooltip = (props: ComponentPropsWithoutRef<typeof T.Root>) => {
   return (
@@ -21,7 +21,7 @@ export const TooltipContent = ({
     <T.Portal>
       <T.Content
         className={cn(
-          "bg-background text-foreground px-3 py-1.5 rounded shadow z-50 w-fit text-xs m-1.5 origin-(--radix-tooltip-content-transform-origin)",
+          "z-50 m-1.5 w-fit origin-(--radix-tooltip-content-transform-origin) rounded bg-background px-3 py-1.5 text-xs text-foreground shadow",
           className,
         )}
         {...rest}

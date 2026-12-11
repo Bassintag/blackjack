@@ -1,18 +1,18 @@
+import { ChartNoAxesCombinedIcon, SheetIcon } from "lucide-react";
 import { Outlet } from "react-router";
+import { CardContent, CardHeader, CardTitle } from "./components/Card";
+import { Navbar, NavbarLink, NavbarLinks } from "./components/Navbar";
 import { Sidebar } from "./components/Sidebar";
 import { RulesForm } from "./features/rules/components/RulesForm";
-import { Navbar, NavbarLink, NavbarLinks } from "./components/Navbar";
-import { ChartNoAxesCombinedIcon, SheetIcon } from "lucide-react";
-import { CardContent, CardHeader, CardTitle } from "./components/Card";
 
 const App = () => {
   return (
-    <main className="min-h-dvh pl-67 flex flex-col">
+    <main className="flex min-h-dvh flex-col pl-67">
       <Sidebar>
         <CardHeader>
           <CardTitle className="text-lg font-semibold">Rules</CardTitle>
         </CardHeader>
-        <CardContent className="grow flex flex-col">
+        <CardContent className="flex grow flex-col">
           <RulesForm />
         </CardContent>
       </Sidebar>

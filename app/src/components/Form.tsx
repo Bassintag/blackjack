@@ -1,20 +1,20 @@
-import { cn } from "@/utlils/cn";
 import { Slot } from "@radix-ui/react-slot";
 import {
+  type ComponentPropsWithoutRef,
   createContext,
+  type PropsWithChildren,
   useContext,
   useId,
-  type ComponentPropsWithoutRef,
-  type PropsWithChildren,
 } from "react";
 import {
   Controller,
-  useFormContext,
-  useFormState,
   type ControllerProps,
   type FieldPath,
   type FieldValues,
+  useFormContext,
+  useFormState,
 } from "react-hook-form";
+import { cn } from "@/utlils/cn";
 import { Button, type ButtonProps } from "./Button";
 
 interface FormControlContextValue {
@@ -69,6 +69,7 @@ export const FormItem = ({
 
 export const FormLabel = ({
   className,
+  children,
   ...rest
 }: ComponentPropsWithoutRef<"label">) => {
   const { id } = useFormFieldContext();
@@ -77,7 +78,9 @@ export const FormLabel = ({
       className={cn("text-sm font-medium text-muted-foreground", className)}
       htmlFor={id}
       {...rest}
-    />
+    >
+      {children}
+    </label>
   );
 };
 

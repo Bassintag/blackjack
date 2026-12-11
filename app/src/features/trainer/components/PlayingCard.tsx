@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef } from "react";
 import spritesheet from "@/assets/CuteCards.png";
-import { cn } from "@/utlils/cn";
 import type { CardValue } from "@/domain/CardValue";
+import { cn } from "@/utlils/cn";
 
 const WIDTH = 1500;
 const HEIGHT = 596;
@@ -34,7 +34,7 @@ export const PlayingCard = ({
         backgroundPositionY: y,
         backgroundSize: `${WIDTH}px ${HEIGHT}px`,
       }}
-      className={cn("inline-block hover:scale-110 transition", className)}
+      className={cn("inline-block transition hover:scale-110", className)}
       {...rest}
     />
   );

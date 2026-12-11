@@ -1,9 +1,9 @@
-import { cn } from "@/utlils/cn";
 import {
-  forwardRef,
   type ComponentPropsWithoutRef,
   type ComponentRef,
+  forwardRef,
 } from "react";
+import { cn } from "@/utlils/cn";
 
 export const Input = forwardRef<
   ComponentRef<"input">,
@@ -13,7 +13,7 @@ export const Input = forwardRef<
     <input
       ref={ref}
       className={cn(
-        "w-full h-9 px-2 text-sm bg-input border border-border rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+        "h-9 w-full rounded-lg border border-border bg-input px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
         className,
       )}
       {...rest}

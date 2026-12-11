@@ -1,3 +1,6 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FormProvider, type Resolver, useForm } from "react-hook-form";
+import z from "zod";
 import {
   FormControl,
   FormField,
@@ -8,12 +11,9 @@ import {
 } from "@/components/Form";
 import { Input } from "@/components/Input";
 import { Switch } from "@/components/Switch";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { FormProvider, useForm, type Resolver } from "react-hook-form";
-import z from "zod";
 import { useRulesState } from "../hooks/useRulesState";
-import { Soft17RuleSelect } from "./Soft17RuleSelect";
 import { BlackjackPayoutSelect } from "./BlackjackPayoutSelect";
+import { Soft17RuleSelect } from "./Soft17RuleSelect";
 
 export const rulesFormSchema = z.object({
   blackjackPayout: z.enum(["Ratio3to2", "Ratio6to5"]),
@@ -42,7 +42,7 @@ export const RulesForm = () => {
   return (
     <FormProvider {...form}>
       <form
-        className="grow flex flex-col gap-4"
+        className="flex grow flex-col gap-4"
         onSubmit={form.handleSubmit(onSubmit)}
       >
         <FormControl
@@ -102,7 +102,7 @@ export const RulesForm = () => {
           name="doubleAfterSplitAllowed"
           render={({ field }) => (
             <FormItem>
-              <div className="flex flex-row gap-2 items-center">
+              <div className="flex flex-row items-center gap-2">
                 <FormField>
                   <Switch {...field} />
                 </FormField>

@@ -1,9 +1,9 @@
+import type { StrategyTable } from "@blackjack/wasm";
+import React, { type ComponentPropsWithoutRef, useMemo } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/Tooltip";
 import { cn } from "@/utlils/cn";
 import { backgroundColor } from "@/utlils/color";
 import { getPlayerActionConfig } from "@/utlils/playerAction";
-import type { StrategyTable } from "@blackjack/wasm";
-import React, { useMemo, type ComponentPropsWithoutRef } from "react";
 
 export type TableType = "hard" | "soft" | "pair";
 
@@ -67,7 +67,7 @@ export const PlayerActionTable = ({ table, type }: PlayerActionTableProps) => {
             <TooltipTrigger
               asChild
               className={cn(
-                "font-semibold text-sm px-3 py-1 text-center text-background hover:bg-background hover:text-foreground",
+                "px-3 py-1 text-center text-sm font-semibold text-background hover:bg-background hover:text-foreground",
                 backgroundColor(config.color),
               )}
             >
@@ -120,10 +120,10 @@ export const PlayerActionTable = ({ table, type }: PlayerActionTableProps) => {
 
   return (
     <div>
-      <h2 className="text-center text-xl font-bold mb-3">
+      <h2 className="mb-3 text-center text-xl font-bold">
         {configs[type].title}
       </h2>
-      <table className="text-center bg-background text-foreground rounded overflow-hidden">
+      <table className="overflow-hidden rounded bg-background text-center text-foreground">
         <thead>{headerRow}</thead>
         <tbody>{rows}</tbody>
       </table>

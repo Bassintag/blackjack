@@ -1,5 +1,5 @@
-import { useStrategyGenerator } from "@/contexts/StrategyGeneratorContext";
 import { useMemo } from "react";
+import { useStrategyGenerator } from "@/contexts/StrategyGeneratorContext";
 import { PlayerActionTable } from "../components/PlayerActionTable";
 
 const TablesPage = () => {

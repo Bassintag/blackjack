@@ -1,5 +1,5 @@
-import { cn } from "@/utlils/cn";
 import type { ComponentPropsWithoutRef } from "react";
+import { cn } from "@/utlils/cn";
 import { Card } from "./Card";
 
 export const Sidebar = ({
@@ -9,7 +9,7 @@ export const Sidebar = ({
   return (
     <Card
       className={cn(
-        "fixed left-3 top-3 bottom-3 flex flex-col w-64",
+        "fixed top-3 bottom-3 left-3 flex w-64 flex-col",
         className,
       )}
       {...rest}

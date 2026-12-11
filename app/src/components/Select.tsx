@@ -1,11 +1,11 @@
-import { cn } from "@/utlils/cn";
 import * as S from "@radix-ui/react-select";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import {
-  forwardRef,
   type ComponentPropsWithoutRef,
   type ComponentRef,
+  forwardRef,
 } from "react";
+import { cn } from "@/utlils/cn";
 
 export const Select = S.Root;
 
@@ -17,7 +17,7 @@ export const SelectTrigger = forwardRef<
     <S.Trigger
       ref={ref}
       className={cn(
-        "w-full h-9 px-2 flex flex-row gap-2 items-center text-sm bg-input border border-border rounded-lg outline-none",
+        "flex h-9 w-full flex-row items-center gap-2 rounded-lg border border-border bg-input px-2 text-sm outline-none",
         className,
       )}
       {...rest}
@@ -42,7 +42,7 @@ export const SelectContent = ({
     <S.Portal>
       <S.Content
         className={cn(
-          "relative bg-input text-accent-foreground border border-border overflow-x-auto overflow-y-auto rounded-md shadow-md z-50 min-w-[8rem] max-h-(--radix-select-content-available-height) origin-(--radix-select-content-transform-origin)",
+          "relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-x-auto overflow-y-auto rounded-md border border-border bg-input text-accent-foreground shadow-md",
           "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className,
         )}
@@ -65,7 +65,7 @@ export const SelectItem = ({
   return (
     <S.Item
       className={cn(
-        "flex flex-row items-center py-1.5 pr-8 pl-2 text-sm select-none outline-hidden hover:bg-accent hover:text-accent-foreground",
+        "flex flex-row items-center py-1.5 pr-8 pl-2 text-sm outline-hidden select-none hover:bg-accent hover:text-accent-foreground",
         className,
       )}
       {...rest}

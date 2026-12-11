@@ -1,11 +1,11 @@
+import type { BlackjackPayout } from "@blackjack/wasm";
+import { type ComponentRef, forwardRef } from "react";
 import {
   Select,
-  SelectItem,
   SelectContent,
+  SelectItem,
   SelectTrigger,
 } from "@/components/Select";
-import type { BlackjackPayout } from "@blackjack/wasm";
-import { forwardRef, type ComponentRef } from "react";
 
 export interface BlackjackPayoutSelectProps {
   value?: BlackjackPayout;

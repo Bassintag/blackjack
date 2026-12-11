@@ -1,7 +1,7 @@
-import { cn } from "@/utlils/cn";
 import type { ComponentPropsWithoutRef } from "react";
-import { useTrainerState } from "../hooks/useTrainerState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/Card";
+import { cn } from "@/utlils/cn";
+import { useTrainerState } from "../hooks/useTrainerState";
 
 export const TrainerStats = ({
   className,

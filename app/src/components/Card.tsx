@@ -1,5 +1,5 @@
-import { cn } from "@/utlils/cn";
 import type { ComponentPropsWithoutRef } from "react";
+import { cn } from "@/utlils/cn";
 
 export const Card = ({
   className,
@@ -7,7 +7,7 @@ export const Card = ({
 }: ComponentPropsWithoutRef<"div">) => {
   return (
     <div
-      className={cn("bg-background text-foreground rounded shadow", className)}
+      className={cn("rounded bg-background text-foreground shadow", className)}
       {...rest}
     />
   );
@@ -24,7 +24,7 @@ export const CardTitle = ({
   className,
   ...rest
 }: ComponentPropsWithoutRef<"p">) => {
-  return <p className={cn("font-semibold text-lg", className)} {...rest} />;
+  return <p className={cn("text-lg font-semibold", className)} {...rest} />;
 };
 
 export const CardContent = ({

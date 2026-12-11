@@ -7,9 +7,9 @@ const TrainerPage = () => {
   const { dealer, player } = useTrainerState();
 
   return (
-    <div className="relative grow flex flex-col gap-3 p-3">
-      <TrainerStats className="absolute right-3 top-2" />
-      <div className="grow flex flex-col justify-center items-center my-auto gap-6">
+    <div className="relative flex grow flex-col gap-3 p-3">
+      <TrainerStats className="absolute top-2 right-3" />
+      <div className="my-auto flex grow flex-col items-center justify-center gap-6">
         <div className="flex flex-col gap-1.5">
           <div className="text-center text-xl font-bold">Dealer</div>
           <PlayingCard value={dealer} />
