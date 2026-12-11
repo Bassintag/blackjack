@@ -11,7 +11,6 @@ import { HandArea } from "./-components/HandArea";
 import { Verdict } from "./-components/Verdict";
 import { type DrillFilter, useDrill } from "./-hooks/useDrill";
 import { useShortcuts } from "./-hooks/useShortcuts";
-import { useSwipe } from "./-hooks/useSwipe";
 import { rankValue } from "./-lib/hand";
 
 export const Route = createFileRoute("/")({
@@ -32,7 +31,6 @@ function TrainPage() {
   const { hand, info, value, chosen, filter, round, isAllowed, answer, next } =
     useDrill(drill);
   const [showTotal, setShowTotal] = useState(false);
-  const swipe = useSwipe(answer);
   useShortcuts(answer);
 
   const accuracy = total ? `${Math.round((100 * correct) / total)}%` : "–";
@@ -81,7 +79,6 @@ function TrainPage() {
           round={round}
           playerLabel={showTotal ? `You · ${info.title}` : "You"}
           className="min-h-0 flex-1"
-          {...swipe}
         />
         <ActionGrid className="shrink-0 p-4 desktop:p-6 short:py-2">
           {actionNames.map((action) => (
