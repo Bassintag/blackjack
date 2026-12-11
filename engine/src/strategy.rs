@@ -102,6 +102,16 @@ impl DealerOdds {
         self.natural += weight * other.natural;
     }
 
+    fn without_natural(mut self) -> Self {
+        let remaining = 1.0 - self.natural;
+        for total in self.totals.iter_mut() {
+            *total /= remaining;
+        }
+        self.bust /= remaining;
+        self.natural = 0.0;
+        self
+    }
+
     fn stand_ev(&self, value: u8) -> f64 {
         let mut ev = self.bust - self.natural;
         for (total, probability) in (17..=21).zip(self.totals) {
@@ -196,10 +206,35 @@ impl<S: Shoe + Clone + Eq + Hash> StrategyGenerator<S> {
         let mut hand = Hand::new();
         hand.add_card(&state.dealer_upcard);
         self.dealer_cache.clear();
-        let odds =
+        let mut odds =
             DealerOdds::dealer_odds(&self.rules, hand, &mut state.shoe, &mut self.dealer_cache);
+        if self.dealer_peeks(&state.dealer_upcard) {
+            odds = odds.without_natural();
+        }
         self.dealer_odds_cache.insert(key, odds);
         odds
+    }
+
+    fn dealer_peeks(&self, upcard: &Card) -> bool {
+        self.rules.dealer_peek && upcard.rank.value() >= 10
+    }
+
+    fn dealer_natural_probability(&self, state: &mut GameState<S>) -> f64 {
+        let mut hand = Hand::new();
+        hand.add_card(&state.dealer_upcard);
+
+        let mut natural = 0.0;
+        let mut total_weight = 0.0;
+        for (card, draw_weight) in state.shoe.get_draws() {
+            hand.add_card(&card);
+            if hand.is_blackjack() {
+                natural += draw_weight;
+            }
+            total_weight += draw_weight;
+            hand.remove_card(&card);
+        }
+
+        natural / total_weight
     }
 
     pub fn expected_value_stand(&mut self, state: &mut GameState<S>) -> f64 {
@@ -362,20 +397,48 @@ impl<S: Shoe + Clone + Eq + Hash> StrategyGenerator<S> {
 
         state.shoe.remove_card(&dealer_upcard);
 
-        let evs = RoundEvs {
-            hit: self.expected_value_hit(&mut state, 1.0),
-            stand: self.expected_value_stand(&mut state),
-            double: self.expected_value_double(&mut state),
-            surrender: if self.rules.surrender != SurrenderType::None {
-                Some(self.expected_value_surrender(&mut state))
-            } else {
-                None
-            },
-            split: if is_pair {
-                Some(self.expected_value_split(&mut state, 1.0))
-            } else {
-                None
-            },
+        let peeks = self.dealer_peeks(&dealer_upcard);
+        let natural = if peeks {
+            self.dealer_natural_probability(&mut state)
+        } else {
+            0.0
+        };
+        let unconditional = |ev: f64| (1.0 - natural) * ev - natural;
+
+        let hit = self.expected_value_hit(&mut state, 1.0);
+        let double = self.expected_value_double(&mut state);
+        let split = if is_pair {
+            Some(self.expected_value_split(&mut state, 1.0))
+        } else {
+            None
+        };
+        let stand = self.expected_value_stand(&mut state);
+        let surrender = if self.rules.surrender != SurrenderType::None {
+            Some(self.expected_value_surrender(&mut state))
+        } else {
+            None
+        };
+
+        let evs = if peeks {
+            RoundEvs {
+                hit: unconditional(hit),
+                stand: if state.player_hand.is_blackjack() {
+                    (1.0 - natural) * stand
+                } else {
+                    unconditional(stand)
+                },
+                double: unconditional(double),
+                surrender,
+                split: split.map(unconditional),
+            }
+        } else {
+            RoundEvs {
+                hit,
+                stand,
+                double,
+                surrender,
+                split,
+            }
         };
 
         state.shoe.add_card(&dealer_upcard);
@@ -526,7 +589,7 @@ impl StrategyTable {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shoe::InfiniteShoe;
+    use crate::{rules::Soft17Rule, shoe::InfiniteShoe};
 
     const DRAWS: [(u8, f64); 10] = [
         (2, 1.0 / 13.0),
@@ -570,17 +633,31 @@ mod tests {
 
     struct Reference {
         dealer: [f64; 7],
+        natural: f64,
         hit: [[Option<f64>; 2]; 22],
     }
 
     impl Reference {
-        fn new(upcard: u8) -> Self {
+        fn new(upcard: u8, peek: bool) -> Self {
             let mut dealer = [0.0; 7];
             dealer_outcomes(upcard, u8::from(upcard == 11), 1, 1.0, &mut dealer);
+            let mut natural = 0.0;
+            if peek && upcard >= 10 {
+                natural = dealer[NATURAL];
+                for probability in dealer.iter_mut() {
+                    *probability /= 1.0 - natural;
+                }
+                dealer[NATURAL] = 0.0;
+            }
             Self {
                 dealer,
+                natural,
                 hit: [[None; 2]; 22],
             }
+        }
+
+        fn overall(&self, ev: f64) -> f64 {
+            (1.0 - self.natural) * ev - self.natural
         }
 
         fn stand(&self, value: u8, natural: bool) -> f64 {
@@ -640,19 +717,36 @@ mod tests {
         Card::from_rank(Rank::from_value(value))
     }
 
-    fn check_table(label: &str, values: RangeInclusive<u8>, soft_aces: u8, hand: fn(u8) -> Hand) {
-        let mut generator = StrategyGenerator::new(Rules::default(), InfiniteShoe::new());
+    fn check_table(
+        label: &str,
+        values: RangeInclusive<u8>,
+        soft_aces: u8,
+        hand: fn(u8) -> Hand,
+        peek: bool,
+    ) {
+        let rules = Rules {
+            dealer_peek: peek,
+            ..Rules::default()
+        };
+        let mut generator = StrategyGenerator::new(rules, InfiniteShoe::new());
         let mut failures = Vec::new();
 
         for value in values {
             for dealer in 2..=11 {
-                let mut reference = Reference::new(dealer);
+                let mut reference = Reference::new(dealer, peek);
                 let evs = generator.eval_round(hand(value), upcard(dealer), false);
                 let natural = soft_aces > 0 && value == 21;
+                let stand = if natural {
+                    (1.0 - reference.natural) * reference.stand(value, true)
+                } else {
+                    reference.overall(reference.stand(value, false))
+                };
+                let hit = reference.hit(value, soft_aces);
+                let double = reference.double(value, soft_aces);
                 let checks = [
-                    ("stand", evs.stand, reference.stand(value, natural)),
-                    ("hit", evs.hit, reference.hit(value, soft_aces)),
-                    ("double", evs.double, reference.double(value, soft_aces)),
+                    ("stand", evs.stand, stand),
+                    ("hit", evs.hit, reference.overall(hit)),
+                    ("double", evs.double, reference.overall(double)),
                 ];
 
                 for (action, actual, expected) in checks {
@@ -675,12 +769,71 @@ mod tests {
 
     #[test]
     fn hard_hands_match_exact_values() {
-        check_table("hard", 5..=21, 0, Hand::hard_from_value);
+        check_table("hard", 5..=21, 0, Hand::hard_from_value, true);
     }
 
     #[test]
     fn soft_hands_match_exact_values() {
-        check_table("soft", 13..=21, 1, Hand::soft_from_value);
+        check_table("soft", 13..=21, 1, Hand::soft_from_value, true);
+    }
+
+    #[test]
+    fn hard_hands_match_exact_values_without_peek() {
+        check_table("hard", 5..=21, 0, Hand::hard_from_value, false);
+    }
+
+    #[test]
+    fn soft_hands_match_exact_values_without_peek() {
+        check_table("soft", 13..=21, 1, Hand::soft_from_value, false);
+    }
+
+    fn best_action(
+        hand: Hand,
+        dealer: u8,
+        is_pair: bool,
+        dealer_soft_17: Soft17Rule,
+        dealer_peek: bool,
+    ) -> PlayerAction {
+        let rules = Rules {
+            dealer_soft_17,
+            dealer_peek,
+            double_after_split_allowed: true,
+            ..Rules::default()
+        };
+        let mut generator = StrategyGenerator::new(rules, InfiniteShoe::new());
+        generator.eval_round(hand, upcard(dealer), is_pair).best().0
+    }
+
+    #[test]
+    fn eights_are_split_against_ten_and_ace_with_peek() {
+        for dealer in [10, 11] {
+            let action = best_action(
+                Hand::pair_from_single_value(8),
+                dealer,
+                true,
+                Soft17Rule::Stand,
+                true,
+            );
+            assert_eq!(action, PlayerAction::Split, "8,8 vs {dealer}");
+        }
+    }
+
+    #[test]
+    fn eights_are_not_split_against_ten_without_peek() {
+        let action = best_action(
+            Hand::pair_from_single_value(8),
+            10,
+            true,
+            Soft17Rule::Stand,
+            false,
+        );
+        assert_ne!(action, PlayerAction::Split);
+    }
+
+    #[test]
+    fn eleven_is_doubled_against_ace_when_dealer_hits_soft_17() {
+        let action = best_action(Hand::hard_from_value(11), 11, false, Soft17Rule::Hit, true);
+        assert_eq!(action, PlayerAction::DoubleOrHit);
     }
 
     fn split_ev(pair: u8, blackjack_payout: BlackjackPayout) -> f64 {
