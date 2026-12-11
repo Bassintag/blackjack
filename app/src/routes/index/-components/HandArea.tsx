@@ -19,7 +19,7 @@ export function HandArea({
   return (
     <div
       className={cn(
-        "flex touch-none flex-col items-center justify-evenly gap-4 overflow-hidden px-4 py-2 select-none short:gap-2",
+        "[container-type:size] flex flex-col items-center justify-evenly gap-4 overflow-hidden px-4 py-2 select-none short:gap-2",
         className,
       )}
       {...props}
@@ -46,9 +46,6 @@ export function HandArea({
             card={second}
             className="animate-deal [animation-delay:160ms]"
           />
-        </div>
-        <div className="text-xs text-muted desktop:hidden short:hidden">
-          Swipe up to hit, sideways to stand
         </div>
       </div>
     </div>
