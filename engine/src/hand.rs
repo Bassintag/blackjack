@@ -6,6 +6,7 @@ pub struct Hand {
     value: u8,
     aces: u8,
     soft_aces: u8,
+    splits: u8,
 }
 pub enum Outcome {
     Win,
@@ -20,6 +21,7 @@ impl Hand {
             value: 0,
             aces: 0,
             soft_aces: 0,
+            splits: 0,
         }
     }
 
@@ -32,7 +34,7 @@ impl Hand {
             self.soft_aces += 1;
         }
 
-        if self.value > 21 && self.soft_aces > 0 {
+        while self.value > 21 && self.soft_aces > 0 {
             self.value -= 10;
             self.soft_aces -= 1;
         }
@@ -70,6 +72,7 @@ impl Hand {
             self.value /= 2;
         }
         self.size = 1;
+        self.splits += 1;
     }
 
     pub fn unsplit(&mut self) {
@@ -81,6 +84,11 @@ impl Hand {
             self.value *= 2;
         }
         self.size = 2;
+        self.splits -= 1;
+    }
+
+    pub fn splits(&self) -> u8 {
+        self.splits
     }
 
     pub fn value(&self) -> u8 {
@@ -92,7 +100,7 @@ impl Hand {
     }
 
     pub fn is_blackjack(&self) -> bool {
-        self.size == 2 && self.value == 21
+        self.splits == 0 && self.size == 2 && self.value == 21 && self.aces == 1
     }
 
     pub fn is_soft(&self) -> bool {
@@ -105,6 +113,7 @@ impl Hand {
             value: target,
             soft_aces: 0,
             aces: 0,
+            splits: 0,
         }
     }
 
@@ -114,6 +123,7 @@ impl Hand {
             value: target,
             soft_aces: 1,
             aces: if target == 12 { 2 } else { 1 },
+            splits: 0,
         }
     }
 
@@ -148,5 +158,34 @@ impl Hand {
         } else {
             Outcome::Push
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hand(values: &[u8]) -> Hand {
+        let mut hand = Hand::new();
+        for &value in values {
+            hand.add_card(&Card::from_rank(Rank::from_value(value)));
+        }
+        hand
+    }
+
+    #[test]
+    fn ace_on_soft_21_gives_hard_12() {
+        let hand = hand(&[11, 10, 11]);
+        assert_eq!((hand.value(), hand.is_soft()), (12, false));
+    }
+
+    #[test]
+    fn hard_21_is_not_a_blackjack() {
+        assert!(!Hand::hard_from_value(21).is_blackjack());
+    }
+
+    #[test]
+    fn ace_and_ten_is_a_blackjack() {
+        assert!(hand(&[11, 10]).is_blackjack());
     }
 }
