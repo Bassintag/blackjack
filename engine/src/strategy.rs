@@ -5,7 +5,7 @@ use ahash::AHashMap;
 use crate::{
     card::{Card, Rank},
     game::GameState,
-    hand::{Hand, Outcome},
+    hand::Hand,
     rules::{BlackjackPayout, Rules, SurrenderType},
     shoe::Shoe,
 };
@@ -66,21 +66,112 @@ impl RoundEvs {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct DealerHandKey<S: Shoe> {
+#[derive(Clone, Copy, Default)]
+pub struct DealerOdds {
+    totals: [f64; 5],
+    bust: f64,
+    natural: f64,
+}
+
+impl DealerOdds {
+    fn finished(rules: &Rules, hand: &Hand) -> Option<Self> {
+        if hand.is_blackjack() {
+            return Some(Self {
+                natural: 1.0,
+                ..Default::default()
+            });
+        } else if hand.is_bust() {
+            return Some(Self {
+                bust: 1.0,
+                ..Default::default()
+            });
+        } else if rules.dealer_must_stand(hand) {
+            let mut odds = DealerOdds::default();
+            odds.totals[(hand.value() - 17) as usize] = 1.0;
+            return Some(odds);
+        } else {
+            return None;
+        }
+    }
+
+    fn add_weighted(&mut self, other: &Self, weight: f64) {
+        for (total, other_total) in self.totals.iter_mut().zip(other.totals) {
+            *total += weight * other_total;
+        }
+        self.bust += weight * other.bust;
+        self.natural += weight * other.natural;
+    }
+
+    fn stand_ev(&self, value: u8) -> f64 {
+        let mut ev = self.bust - self.natural;
+        for (total, probability) in (17..=21).zip(self.totals) {
+            if value > total {
+                ev += probability;
+            } else if value < total {
+                ev -= probability;
+            }
+        }
+        ev
+    }
+
+    fn dealer_odds<S: Shoe + Clone + Eq + Hash>(
+        rules: &Rules,
+        hand: Hand,
+        shoe: &mut S,
+        cache: &mut AHashMap<(Hand, S), DealerOdds>,
+    ) -> DealerOdds {
+        if let Some(odds) = DealerOdds::finished(rules, &hand) {
+            return odds;
+        }
+
+        let key = (hand, shoe.clone());
+        if let Some(cached) = cache.get(&key) {
+            return *cached;
+        }
+
+        let mut odds = DealerOdds::default();
+        for (card, probability) in shoe.get_draws() {
+            if probability == 0.0 {
+                continue;
+            }
+            let mut next = hand;
+            next.add_card(&card);
+            shoe.remove_card(&card);
+            let next_odds = Self::dealer_odds(rules, next, shoe, cache);
+            shoe.add_card(&card);
+            odds.add_weighted(&next_odds, probability);
+        }
+        cache.insert(key, odds);
+        odds
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct DrawKey<S> {
+    value: u8,
+    soft: bool,
     upcard: Card,
     shoe: S,
 }
 
+impl<S: Shoe + Clone> From<&GameState<S>> for DrawKey<S> {
+    fn from(state: &GameState<S>) -> Self {
+        Self {
+            value: state.player_hand.value(),
+            soft: state.player_hand.is_soft(),
+            upcard: state.dealer_upcard,
+            shoe: state.shoe.clone(),
+        }
+    }
+}
 pub struct StrategyGenerator<S: Shoe> {
     rules: Rules,
     shoe: S,
-    hit_cache: AHashMap<GameState<S>, f64>,
-    stand_cache: AHashMap<GameState<S>, f64>,
-    double_cache: AHashMap<GameState<S>, f64>,
-    split_cache: AHashMap<GameState<S>, f64>,
-    dealer_hand_cache: AHashMap<DealerHandKey<S>, Vec<(Hand, f64)>>,
-    epsilon: f64,
+    hit_cache: AHashMap<DrawKey<S>, f64>,
+    double_cache: AHashMap<DrawKey<S>, f64>,
+    split_cache: AHashMap<DrawKey<S>, f64>,
+    dealer_cache: AHashMap<(Hand, S), DealerOdds>,
+    dealer_odds_cache: AHashMap<(Card, S), DealerOdds>,
 }
 
 impl<S: Shoe + Clone + Eq + Hash> StrategyGenerator<S> {
@@ -89,96 +180,50 @@ impl<S: Shoe + Clone + Eq + Hash> StrategyGenerator<S> {
             rules,
             shoe,
             hit_cache: AHashMap::new(),
-            stand_cache: AHashMap::new(),
             double_cache: AHashMap::new(),
             split_cache: AHashMap::new(),
-            dealer_hand_cache: AHashMap::new(),
-            epsilon: 1e-5,
+            dealer_cache: AHashMap::new(),
+            dealer_odds_cache: AHashMap::new(),
         }
     }
 
-    pub fn get_dealer_hands(&mut self, state: &mut GameState<S>) -> Vec<(Hand, f64)> {
-        let key = DealerHandKey {
-            upcard: state.dealer_upcard,
-            shoe: state.shoe.clone(),
+    pub fn get_dealer_odds(&mut self, state: &mut GameState<S>) -> DealerOdds {
+        let key = (state.dealer_upcard, state.shoe.clone());
+        if let Some(cached) = self.dealer_odds_cache.get(&key) {
+            return *cached;
+        }
+
+        let mut hand = Hand::new();
+        hand.add_card(&state.dealer_upcard);
+        self.dealer_cache.clear();
+        let odds =
+            DealerOdds::dealer_odds(&self.rules, hand, &mut state.shoe, &mut self.dealer_cache);
+        self.dealer_odds_cache.insert(key, odds);
+        odds
+    }
+
+    pub fn expected_value_stand(&mut self, state: &mut GameState<S>) -> f64 {
+        let ev = if state.player_hand.is_bust() {
+            -1.0
+        } else {
+            let odds = self.get_dealer_odds(state);
+            if state.player_hand.is_blackjack() {
+                let payout = match self.rules.blackjack_payout {
+                    BlackjackPayout::Ratio3to2 => 1.5,
+                    BlackjackPayout::Ratio6to5 => 1.2,
+                };
+                payout * (1.0 - odds.natural)
+            } else {
+                odds.stand_ev(state.player_hand.value())
+            }
         };
-        if let Some(cached) = self.dealer_hand_cache.get(&key) {
-            return cached.clone();
-        }
 
-        let mut map = AHashMap::<Hand, f64>::with_capacity(200);
-
-        let mut stack = Vec::with_capacity(100);
-        let mut start_hand = Hand::new();
-        start_hand.add_card(&state.dealer_upcard);
-        stack.push((start_hand, 1.0));
-
-        while let Some((hand, weight)) = stack.pop() {
-            if weight < self.epsilon {
-                continue;
-            }
-            if self.rules.dealer_must_stand(&hand) {
-                map.entry(hand)
-                    .and_modify(|w| *w += weight)
-                    .or_insert(weight);
-                continue;
-            }
-
-            for (card, draw_weight) in state.shoe.get_draws() {
-                state.shoe.remove_card(&card);
-
-                let mut next_hand = hand.clone();
-                next_hand.add_card(&card);
-                stack.push((next_hand, weight * draw_weight));
-
-                state.shoe.add_card(&card);
-            }
-        }
-
-        let result: Vec<_> = map.into_iter().collect();
-
-        self.dealer_hand_cache.insert(key, result.clone());
-
-        result
-    }
-
-    pub fn expected_value_stand(&mut self, state: &mut GameState<S>, branch_weight: f64) -> f64 {
-        if let Some(item) = self.stand_cache.get(state) {
-            return *item;
-        }
-        let mut total_ev = 0.0;
-        let mut total_weight = 0.0;
-
-        for (dealer_hand, hand_weight) in self.get_dealer_hands(state) {
-            let weight = branch_weight * hand_weight;
-            if weight < self.epsilon {
-                continue;
-            }
-            let ev = match Hand::compare(&state.player_hand, &dealer_hand) {
-                Outcome::Win => {
-                    if state.player_hand.is_blackjack() {
-                        match self.rules.blackjack_payout {
-                            BlackjackPayout::Ratio3to2 => 1.5,
-                            BlackjackPayout::Ratio6to5 => 1.2,
-                        }
-                    } else {
-                        1.0
-                    }
-                }
-                Outcome::Push => 0.0,
-                Outcome::Lose => -1.0,
-            };
-            total_weight += hand_weight;
-            total_ev += ev * hand_weight;
-        }
-
-        let ev = total_ev / total_weight;
-        self.stand_cache.insert(state.clone(), ev);
         ev
     }
 
     pub fn expected_value_hit(&mut self, state: &mut GameState<S>, branch_weight: f64) -> f64 {
-        if let Some(item) = self.hit_cache.get(&state) {
+        let key = DrawKey::from(&*state);
+        if let Some(item) = self.hit_cache.get(&key) {
             return *item;
         }
         let mut total_ev = 0.0;
@@ -186,19 +231,16 @@ impl<S: Shoe + Clone + Eq + Hash> StrategyGenerator<S> {
 
         for (card, draw_weight) in state.shoe.get_draws() {
             let weight = branch_weight * draw_weight;
-            if weight < self.epsilon {
-                continue;
-            }
             state.player_hand.add_card(&card);
             let ev = if state.player_hand.is_bust() {
                 -1.0
             } else {
                 state.shoe.remove_card(&card);
                 let ev = if state.player_hand.value() == 21 {
-                    self.expected_value_stand(state, weight)
+                    self.expected_value_stand(state)
                 } else {
                     let ev_hit = self.expected_value_hit(state, weight);
-                    let ev_stand = self.expected_value_stand(state, weight);
+                    let ev_stand = self.expected_value_stand(state);
                     f64::max(ev_hit, ev_stand)
                 };
                 state.shoe.add_card(&card);
@@ -211,12 +253,13 @@ impl<S: Shoe + Clone + Eq + Hash> StrategyGenerator<S> {
         }
 
         let ev = total_ev / total_weight;
-        self.hit_cache.insert(state.clone(), ev);
+        self.hit_cache.insert(key, ev);
         ev
     }
 
-    pub fn expected_value_double(&mut self, state: &mut GameState<S>, branch_weight: f64) -> f64 {
-        if let Some(item) = self.double_cache.get(state) {
+    pub fn expected_value_double(&mut self, state: &mut GameState<S>) -> f64 {
+        let key = DrawKey::from(&*state);
+        if let Some(item) = self.double_cache.get(&key) {
             return *item;
         }
 
@@ -224,13 +267,9 @@ impl<S: Shoe + Clone + Eq + Hash> StrategyGenerator<S> {
         let mut total_weight = 0.0;
 
         for (card, draw_weight) in state.shoe.get_draws() {
-            let weight = branch_weight * draw_weight;
-            if weight < self.epsilon {
-                continue;
-            }
             state.player_hand.add_card(&card);
             state.shoe.remove_card(&card);
-            let ev = self.expected_value_stand(state, weight) * 2.0;
+            let ev = self.expected_value_stand(state) * 2.0;
             state.shoe.add_card(&card);
             state.player_hand.remove_card(&card);
 
@@ -239,35 +278,35 @@ impl<S: Shoe + Clone + Eq + Hash> StrategyGenerator<S> {
         }
 
         let ev = total_ev / total_weight;
-        self.double_cache.insert(state.clone(), ev);
+        self.double_cache.insert(key, ev);
         ev
     }
 
     pub fn expected_value_split(&mut self, state: &mut GameState<S>, branch_weight: f64) -> f64 {
-        if let Some(item) = self.split_cache.get(state) {
+        let key = DrawKey::from(&*state);
+        if let Some(item) = self.split_cache.get(&key) {
             return *item;
         }
 
         let mut total_ev = 0.0;
         let mut total_weight = 0.0;
 
-        state.split();
+        state.player_hand.split();
         for (card, draw_weight) in state.shoe.get_draws() {
             let weight = branch_weight * draw_weight;
-            if weight < self.epsilon {
-                continue;
-            }
             let initial_value = state.player_hand.value();
             state.player_hand.add_card(&card);
             state.shoe.remove_card(&card);
             let mut ev = f64::max(
                 self.expected_value_hit(state, weight),
-                self.expected_value_stand(state, weight),
+                self.expected_value_stand(state),
             );
             if self.rules.double_after_split_allowed {
-                ev = ev.max(self.expected_value_double(state, weight))
+                ev = ev.max(self.expected_value_double(state))
             }
-            if card.rank.value() == initial_value && state.splits < self.rules.max_splits {
+            if card.rank.value() == initial_value
+                && state.player_hand.splits() < self.rules.max_splits
+            {
                 ev = ev.max(self.expected_value_split(state, weight))
             }
             state.shoe.add_card(&card);
@@ -276,10 +315,10 @@ impl<S: Shoe + Clone + Eq + Hash> StrategyGenerator<S> {
             total_ev += draw_weight * ev * 2.0;
             total_weight += draw_weight;
         }
-        state.unsplit();
+        state.player_hand.unsplit();
 
         let ev = total_ev / total_weight;
-        self.split_cache.insert(state.clone(), ev);
+        self.split_cache.insert(key, ev);
         ev
     }
 
@@ -319,15 +358,14 @@ impl<S: Shoe + Clone + Eq + Hash> StrategyGenerator<S> {
             dealer_upcard,
             player_hand,
             shoe: self.shoe.clone(),
-            splits: 0,
         };
 
         state.shoe.remove_card(&dealer_upcard);
 
         let evs = RoundEvs {
             hit: self.expected_value_hit(&mut state, 1.0),
-            stand: self.expected_value_stand(&mut state, 1.0),
-            double: self.expected_value_double(&mut state, 1.0),
+            stand: self.expected_value_stand(&mut state),
+            double: self.expected_value_double(&mut state),
             surrender: if self.rules.surrender != SurrenderType::None {
                 Some(self.expected_value_surrender(&mut state))
             } else {
@@ -482,5 +520,195 @@ impl StrategyTable {
 
     pub fn dealer_value_range(&self) -> RangeInclusive<u8> {
         2..=11
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shoe::InfiniteShoe;
+
+    const DRAWS: [(u8, f64); 10] = [
+        (2, 1.0 / 13.0),
+        (3, 1.0 / 13.0),
+        (4, 1.0 / 13.0),
+        (5, 1.0 / 13.0),
+        (6, 1.0 / 13.0),
+        (7, 1.0 / 13.0),
+        (8, 1.0 / 13.0),
+        (9, 1.0 / 13.0),
+        (10, 4.0 / 13.0),
+        (11, 1.0 / 13.0),
+    ];
+    const BUST: usize = 5;
+    const NATURAL: usize = 6;
+
+    fn draw(value: u8, soft_aces: u8, card: u8) -> (u8, u8) {
+        let mut value = value + card;
+        let mut soft_aces = soft_aces + u8::from(card == 11);
+        while value > 21 && soft_aces > 0 {
+            value -= 10;
+            soft_aces -= 1;
+        }
+        (value, soft_aces)
+    }
+
+    fn dealer_outcomes(value: u8, soft_aces: u8, size: u8, weight: f64, outcomes: &mut [f64; 7]) {
+        if size == 2 && value == 21 {
+            outcomes[NATURAL] += weight;
+        } else if value > 21 {
+            outcomes[BUST] += weight;
+        } else if value >= 17 {
+            outcomes[(value - 17) as usize] += weight;
+        } else {
+            for (card, probability) in DRAWS {
+                let (value, soft_aces) = draw(value, soft_aces, card);
+                dealer_outcomes(value, soft_aces, size + 1, weight * probability, outcomes);
+            }
+        }
+    }
+
+    struct Reference {
+        dealer: [f64; 7],
+        hit: [[Option<f64>; 2]; 22],
+    }
+
+    impl Reference {
+        fn new(upcard: u8) -> Self {
+            let mut dealer = [0.0; 7];
+            dealer_outcomes(upcard, u8::from(upcard == 11), 1, 1.0, &mut dealer);
+            Self {
+                dealer,
+                hit: [[None; 2]; 22],
+            }
+        }
+
+        fn stand(&self, value: u8, natural: bool) -> f64 {
+            if value > 21 {
+                return -1.0;
+            }
+            if natural {
+                return 1.5 * (1.0 - self.dealer[NATURAL]);
+            }
+            let mut ev = self.dealer[BUST] - self.dealer[NATURAL];
+            for total in 17..=21 {
+                let probability = self.dealer[(total - 17) as usize];
+                if value > total {
+                    ev += probability;
+                } else if value < total {
+                    ev -= probability;
+                }
+            }
+            ev
+        }
+
+        fn hit(&mut self, value: u8, soft_aces: u8) -> f64 {
+            if let Some(ev) = self.hit[value as usize][soft_aces as usize] {
+                return ev;
+            }
+            let mut ev = 0.0;
+            for (card, probability) in DRAWS {
+                let (next_value, next_soft_aces) = draw(value, soft_aces, card);
+                ev += probability
+                    * if next_value > 21 {
+                        -1.0
+                    } else if next_value == 21 {
+                        self.stand(21, false)
+                    } else {
+                        f64::max(
+                            self.hit(next_value, next_soft_aces),
+                            self.stand(next_value, false),
+                        )
+                    };
+            }
+            self.hit[value as usize][soft_aces as usize] = Some(ev);
+            ev
+        }
+
+        fn double(&self, value: u8, soft_aces: u8) -> f64 {
+            DRAWS
+                .iter()
+                .map(|&(card, probability)| {
+                    let (value, _) = draw(value, soft_aces, card);
+                    probability * 2.0 * self.stand(value, false)
+                })
+                .sum()
+        }
+    }
+
+    fn upcard(value: u8) -> Card {
+        Card::from_rank(Rank::from_value(value))
+    }
+
+    fn check_table(label: &str, values: RangeInclusive<u8>, soft_aces: u8, hand: fn(u8) -> Hand) {
+        let mut generator = StrategyGenerator::new(Rules::default(), InfiniteShoe::new());
+        let mut failures = Vec::new();
+
+        for value in values {
+            for dealer in 2..=11 {
+                let mut reference = Reference::new(dealer);
+                let evs = generator.eval_round(hand(value), upcard(dealer), false);
+                let natural = soft_aces > 0 && value == 21;
+                let checks = [
+                    ("stand", evs.stand, reference.stand(value, natural)),
+                    ("hit", evs.hit, reference.hit(value, soft_aces)),
+                    ("double", evs.double, reference.double(value, soft_aces)),
+                ];
+
+                for (action, actual, expected) in checks {
+                    if (actual - expected).abs() > 1e-9 || actual.is_nan() {
+                        failures.push(format!(
+                            "{label} {value} vs {dealer} {action}: {actual:.6}, expected {expected:.6}"
+                        ));
+                    }
+                }
+            }
+        }
+
+        assert!(
+            failures.is_empty(),
+            "{} wrong values:\n{}",
+            failures.len(),
+            failures.join("\n")
+        );
+    }
+
+    #[test]
+    fn hard_hands_match_exact_values() {
+        check_table("hard", 5..=21, 0, Hand::hard_from_value);
+    }
+
+    #[test]
+    fn soft_hands_match_exact_values() {
+        check_table("soft", 13..=21, 1, Hand::soft_from_value);
+    }
+
+    fn split_ev(pair: u8, blackjack_payout: BlackjackPayout) -> f64 {
+        let rules = Rules {
+            blackjack_payout,
+            ..Rules::default()
+        };
+        let mut generator = StrategyGenerator::new(rules, InfiniteShoe::new());
+        let evs = generator.eval_round(Hand::pair_from_single_value(pair), upcard(6), true);
+        evs.split.unwrap()
+    }
+
+    fn assert_split_ignores_payout(pair: u8) {
+        let paid_3_to_2 = split_ev(pair, BlackjackPayout::Ratio3to2);
+        let paid_6_to_5 = split_ev(pair, BlackjackPayout::Ratio6to5);
+        assert!(
+            (paid_3_to_2 - paid_6_to_5).abs() < 1e-9,
+            "split ev depends on the blackjack payout: {paid_3_to_2} with 3:2, {paid_6_to_5} with 6:5"
+        );
+    }
+
+    #[test]
+    fn split_tens_making_21_is_not_paid_as_blackjack() {
+        assert_split_ignores_payout(10);
+    }
+
+    #[test]
+    fn split_aces_making_21_is_not_paid_as_blackjack() {
+        assert_split_ignores_payout(11);
     }
 }

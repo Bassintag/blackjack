@@ -11,7 +11,7 @@ pub enum HandType {
 }
 
 pub trait Shoe {
-    fn get_draws(&self) -> Vec<(Card, f64)>;
+    fn get_draws(&self) -> [(Card, f64); 10];
 
     fn iter_player_hands(
         &self,
@@ -41,12 +41,8 @@ const CARD_PROBABILITIES: [(Rank, f64); 10] = [
 pub struct InfiniteShoe;
 
 impl Shoe for InfiniteShoe {
-    fn get_draws(&self) -> Vec<(Card, f64)> {
-        let mut vec = Vec::with_capacity(CARD_PROBABILITIES.len());
-        for (rank, weight) in CARD_PROBABILITIES {
-            vec.push((Card::from_rank(rank), weight));
-        }
-        vec
+    fn get_draws(&self) -> [(Card, f64); 10] {
+        CARD_PROBABILITIES.map(|(rank, weight)| (Card::from_rank(rank), weight))
     }
 
     fn iter_player_hands(
@@ -75,19 +71,17 @@ impl InfiniteShoe {
 
 #[derive(Clone, Hash, PartialEq, Eq)]
 pub struct CountShoe {
-    counts: [usize; 10],
-    total: usize,
+    counts: [u16; 10],
+    total: u16,
 }
 
 impl Shoe for CountShoe {
-    fn get_draws(&self) -> Vec<(Card, f64)> {
-        let mut vec = Vec::with_capacity(10);
+    fn get_draws(&self) -> [(Card, f64); 10] {
         let total = self.total as f64;
-        for i in 0..10 {
-            let card = Card::from_rank(Rank::from_value((i as u8) + 2));
-            vec.push((card, self.counts[i] as f64 / total));
-        }
-        vec
+        std::array::from_fn(|i| {
+            let card = Card::from_rank(Rank::from_value(i as u8 + 2));
+            (card, self.counts[i] as f64 / total)
+        })
     }
 
     fn iter_player_hands(
@@ -120,12 +114,12 @@ impl CountShoe {
         let mut counts = [0; 10];
 
         for i in 0..10 {
-            counts[i] = (decks as usize) * 4;
+            counts[i] = (decks as u16) * 4;
         }
-        counts[8] = (decks as usize) * 16;
+        counts[8] = (decks as u16) * 16;
 
         Self {
-            total: decks as usize * 52,
+            total: decks as u16 * 52,
             counts,
         }
     }
