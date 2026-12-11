@@ -1,12 +1,27 @@
 {
   "name": "blackjack",
   "private": true,
+  "type": "module",
   "workspaces": [
     "app",
     "wasm/pkg"
   ],
   "scripts": {
+    "setup": "bun run build:wasm && bun install",
+    "dev": "bun run --filter @blackjack/app dev",
+    "build": "bun run --filter @blackjack/app build",
     "build:wasm": "wasm-pack build wasm -t bundler --release --out-name index --scope blackjack",
-    "build:pages": "rm -rf ./docs && yarn workspace @blackjack/app run build --base=/blackjack/ && cp -r ./app/dist ./docs"
+    "build:pages": "bun run typecheck && rm -rf ./docs && bun run --cwd app build --base=/blackjack/ && cp -r ./app/dist ./docs",
+    "typecheck": "bun check --no-script",
+    "check": "biome check . && bun run typecheck",
+    "format": "biome check --write .",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "lefthook": "2.3.2",
+    "typescript": "7.0.2"
   }
 }

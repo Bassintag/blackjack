@@ -1,14 +1,23 @@
-import "@/main.css";
+import {
+  createHashHistory,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { StrategyGeneratorProvider } from "./contexts/StrategyGeneratorContext";
-import { router } from "./router";
-import { RouterProvider } from "react-router";
+import { type Container, createRoot } from "react-dom/client";
+import { routeTree } from "@/routeTree.gen";
+import "./index.css";
 
-createRoot(document.getElementById("root")!).render(
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+const router = createRouter({ routeTree, history: createHashHistory() });
+
+createRoot(document.getElementById("root") as Container).render(
   <StrictMode>
-    <StrategyGeneratorProvider>
-      <RouterProvider router={router} />
-    </StrategyGeneratorProvider>
+    <RouterProvider router={router} />
   </StrictMode>,
 );
