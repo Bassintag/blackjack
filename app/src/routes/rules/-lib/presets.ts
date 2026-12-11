@@ -8,6 +8,7 @@ export const presets: Record<
     label: "Friendly",
     rules: {
       dealerSoft17: "Stand",
+      dealerPeek: true,
       blackjackPayout: "Ratio3to2",
       doubleAfterSplitAllowed: true,
       surrender: "Late",
@@ -18,6 +19,7 @@ export const presets: Record<
     label: "Common",
     rules: {
       dealerSoft17: "Hit",
+      dealerPeek: true,
       blackjackPayout: "Ratio3to2",
       doubleAfterSplitAllowed: true,
       surrender: "None",
@@ -28,6 +30,7 @@ export const presets: Record<
     label: "Tough",
     rules: {
       dealerSoft17: "Hit",
+      dealerPeek: true,
       blackjackPayout: "Ratio6to5",
       doubleAfterSplitAllowed: false,
       surrender: "None",
