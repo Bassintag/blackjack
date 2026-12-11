@@ -103,6 +103,9 @@ pub struct RulesArgs {
     #[arg(long, default_value_t = Soft17RuleArg::Stand)]
     pub dealer_soft_17: Soft17RuleArg,
 
+    #[arg(long, default_value_t = true, action = clap::ArgAction::Set)]
+    pub dealer_peek: bool,
+
     #[arg(long)]
     pub double_after_split_allowed: bool,
 
@@ -122,6 +125,7 @@ impl From<&RulesArgs> for Rules {
             double_after_split_allowed: value.double_after_split_allowed,
             max_splits: value.max_splits,
             dealer_soft_17: (&value.dealer_soft_17).into(),
+            dealer_peek: value.dealer_peek,
         }
     }
 }

@@ -121,6 +121,8 @@ pub struct Rules {
     pub num_decks: u8,
     #[serde(rename = "dealerSoft17")]
     pub dealer_soft_17: Soft17Rule,
+    #[serde(rename = "dealerPeek")]
+    pub dealer_peek: bool,
     #[serde(rename = "doubleAfterSplitAllowed")]
     pub double_after_split_allowed: bool,
     #[serde(rename = "surrender")]
@@ -135,6 +137,7 @@ impl From<Rules> for rules::Rules {
             blackjack_payout: value.blackjack_payout.into(),
             num_decks: value.num_decks,
             dealer_soft_17: value.dealer_soft_17.into(),
+            dealer_peek: value.dealer_peek,
             double_after_split_allowed: value.double_after_split_allowed,
             surrender: value.surrender.into(),
             max_splits: value.max_splits,
