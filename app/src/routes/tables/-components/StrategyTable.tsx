@@ -4,7 +4,7 @@ import { type Action, actions } from "@/lib/action";
 import { dealerColumns } from "@/lib/card";
 import { cn } from "@/lib/cn";
 
-export interface CellPosition {
+interface CellPosition {
   row: number;
   column: number;
 }

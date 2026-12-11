@@ -96,7 +96,6 @@ function TrainPage() {
       </div>
       {chosen && expected && value && (
         <Verdict
-          overlay
           correct={isCorrect}
           sentence={
             isCorrect

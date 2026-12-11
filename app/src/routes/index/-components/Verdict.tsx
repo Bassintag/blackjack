@@ -9,7 +9,6 @@ export function Verdict({
   situation,
   evs,
   onNext,
-  overlay,
   className,
   children,
   ...props
@@ -19,7 +18,6 @@ export function Verdict({
   situation: ReactNode;
   evs: Evs;
   onNext: () => void;
-  overlay?: boolean;
 }) {
   const nextButton = useRef<HTMLButtonElement>(null);
 
@@ -33,7 +31,7 @@ export function Verdict({
       className={cn(
         "inset-0 flex animate-rise flex-col gap-4 overflow-x-hidden overflow-y-auto px-4 pt-8 pb-4 text-white motion-reduce:animate-none desktop:px-6",
         correct ? "bg-green" : "bg-red",
-        overlay ? "fixed z-10 desktop:absolute" : "absolute",
+        "fixed z-10 desktop:absolute",
         className,
       )}
       {...props}

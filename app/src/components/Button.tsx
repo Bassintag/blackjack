@@ -10,7 +10,6 @@ export const buttonVariants = cva(
       variant: {
         outline:
           "border border-current not-data-disabled:hover:bg-ink not-data-disabled:hover:text-paper",
-        solid: "bg-ink text-paper",
         plain: "",
       },
       size: {

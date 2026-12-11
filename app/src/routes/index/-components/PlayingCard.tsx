@@ -24,18 +24,7 @@ export function PlayingCard({
   className,
   ...props
 }: Omit<ComponentProps<"div">, "children"> &
-  VariantProps<typeof cardVariants> & { card?: Card }) {
-  if (!card) {
-    return (
-      <div
-        role="img"
-        aria-label="Card back"
-        className={cn(cardVariants({ size }), "bg-red", className)}
-        {...props}
-      />
-    );
-  }
-
+  VariantProps<typeof cardVariants> & { card: Card }) {
   const suit = suits[card.suit];
   const rank = rankSymbols[card.rank];
 
