@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/docs"]
+    "includes": ["**", "!**/docs", "!**/routeTree.gen.ts"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -37,20 +37,8 @@
     }
   },
   "tailwind": {
-    "stylesheet": "./app/src/main.css",
+    "stylesheet": "./app/src/index.css",
     "mergeFunctions": ["cn"],
     "variantFunctions": ["cva"]
-  },
-  "overrides": [
-    {
-      "includes": ["app/src/features/trainer/pages/TrainerPage.tsx"],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noArrayIndexKey": "off"
-          }
-        }
-      }
-    }
-  ]
+  }
 }

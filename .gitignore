@@ -8,3 +8,5 @@ node_modules/
 flamegraph.svg
 perf.data
 perf.data.old
+# Web app
+dist/

@@ -1,34 +1,39 @@
+import { Button as BaseButton } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ComponentPropsWithoutRef } from "react";
-import { cn } from "@/utlils/cn";
+import type { ComponentProps } from "react";
+import { cn } from "@/lib/cn";
 
 export const buttonVariants = cva(
-  "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex cursor-pointer items-center gap-2 font-bold data-disabled:cursor-default data-disabled:opacity-45",
   {
     variants: {
       variant: {
-        default: "bg-primary text-white shadow-xs hover:bg-primary/90",
+        outline:
+          "border border-current not-data-disabled:hover:bg-ink not-data-disabled:hover:text-paper",
+        solid: "bg-ink text-paper",
+        plain: "",
       },
       size: {
-        md: "h-9 px-4 py-2 has-[>svg]:px-3",
+        default: "min-h-11 justify-center px-4 text-sm",
+        icon: "size-12 shrink-0 justify-center text-xl",
+        block: "w-full px-4 font-black",
       },
     },
-    defaultVariants: {
-      variant: "default",
-      size: "md",
-    },
+    defaultVariants: { variant: "outline", size: "default" },
   },
 );
 
-export interface ButtonProps
-  extends ComponentPropsWithoutRef<"button">,
-    VariantProps<typeof buttonVariants> {}
-
-export const Button = ({ variant, size, className, ...rest }: ButtonProps) => {
+export function Button({
+  className,
+  variant,
+  size,
+  ...props
+}: Omit<ComponentProps<typeof BaseButton>, "className"> &
+  VariantProps<typeof buttonVariants> & { className?: string }) {
   return (
-    <button
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...rest}
+    <BaseButton
+      className={cn(buttonVariants({ variant, size }), className)}
+      {...props}
     />
   );
-};
+}

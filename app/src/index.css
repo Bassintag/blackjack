@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo";
+
+@custom-variant short (@media (max-width: 59.999rem) and (max-height: 760px));
+
+@theme {
+  --color-*: initial;
+  --color-paper: #f4f2ec;
+  --color-ink: #111111;
+  --color-white: #ffffff;
+  --color-muted: #5e5a52;
+  --color-track: #e6e3da;
+  --color-red: #d02a12;
+  --color-green: #0f7a45;
+  --color-hit: #1f4fd1;
+  --color-stand: #111111;
+  --color-double: #f2b705;
+  --color-split: #f2a7c3;
+  --color-surrender: #bdb8ad;
+  --color-miss-low: #f2b5ab;
+  --color-miss-mid: #e56b58;
+  --color-miss-high: #d02a12;
+
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 24px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 28px;
+  --text-3xl--line-height: 32px;
+  --text-4xl: 32px;
+  --text-4xl--line-height: 36px;
+  --text-card-sm: 52px;
+  --text-card-sm--line-height: 52px;
+  --text-card-md: 60px;
+  --text-card-md--line-height: 60px;
+  --text-card-lg: 64px;
+  --text-card-lg--line-height: 64px;
+  --text-card-xl: 72px;
+  --text-card-xl--line-height: 72px;
+  --text-stat: 112px;
+  --text-stat--line-height: 112px;
+  --text-verdict: 128px;
+  --text-verdict--line-height: 128px;
+
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  --breakpoint-*: initial;
+  --breakpoint-desktop: 60rem;
+
+  --animate-deal: deal 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  --animate-rise: rise 0.25s ease-out backwards;
+  --animate-slam: slam 0.3s ease-out 0.15s backwards;
+
+  @keyframes deal {
+    from {
+      transform: translate(120px, -160px) rotate(24deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes slam {
+    from {
+      transform: scale(2.2);
+      opacity: 0;
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-base text-ink tabular-nums;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-ink outline-offset-2;
+  }
+
+  #root {
+    isolation: isolate;
+  }
+}
